@@ -48,6 +48,8 @@ begin
     OR : ALU_wire = A_operand | B_operand;
 
     AND : ALU_wire = A_operand & B_operand;
+    
+    4'b1111 : ALU_wire  = (A_operand  + B_operand ) & ~32'd1;
 
     default : ALU_wire = 32'd0;
 
