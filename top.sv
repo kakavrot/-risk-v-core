@@ -1,7 +1,8 @@
 module top
 (
     input logic clk,
-    input logic rst_n
+    input logic rst_n,
+    output  logic [31:0] led_0   
 );
 
 logic [31:0] counter_command;
@@ -99,6 +100,8 @@ mem mem_0
     .write_data (read_data_1),
     .addr (ALU_result)
 );
+
+assign led_0 = ^read_data_mem;
 
 
 assign mux_data_out = (data_mux == 2'b00) ? ALU_result :

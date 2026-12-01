@@ -14,11 +14,11 @@ localparam logic [2:0] W = 3'b010;
 localparam logic [2:0] LBU = 3'b100;
 localparam logic [2:0] LHU = 3'b101;
 
-logic [7:0] mem [0:4095];
+logic [7:0] mem [0:127];
 logic [31:0] world;
-logic [11:0] local_addr;
+logic [6:0] local_addr;
 
-assign local_addr = addr[11:0];
+assign local_addr = addr[6:0];
 assign world = {mem[local_addr + 3], mem[local_addr + 2], mem[local_addr + 1], mem[local_addr]};
 
 always_ff @(posedge clk)
