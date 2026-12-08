@@ -6,6 +6,7 @@ module top
 );
 
 logic alu_branch_pc_load_en;
+logic alu_branch_pc_load_en_ff;
 logic [31:0] pc_plus_4_mux_rf;
 logic [31:0] pc_rom_addr;
 logic [31:0] rom_instruction;
@@ -31,6 +32,7 @@ logic cond_jump;
 logic ucond_jump;
 logic [1:0] decoder_data_mux;
 logic ALU_BRANCH_load_flag;
+logic [31:0] flush_wire;
 
 logic [2:0] is_alu_branch_funct3_ID_EX;
 
@@ -93,7 +95,10 @@ begin
         decoder_rf_wr_en_ID_EX <= 1'b0;
         decoder_rf_wr_en_EX_MEM <= 1'b0;
         decoder_rf_wr_en_MEM_WB <= 1'b0;
+        alu_branch_pc_load_en_ff <= 1'b0;
     end else begin
+
+    alu_branch_pc_load_en_ff <= alu_branch_pc_load_en;
 
     is_alu_branch_funct3_ID_EX <= is_alu_branch_funct3;
 
@@ -165,16 +170,18 @@ program_counter program_counter_0
     .counter_command(pc_rom_addr)
 );
 
-rom rom_0
+(* dont_touch = "yes" *) rom rom_0
 (
     .clk(clk),
     .addr_command(pc_rom_addr),
     .command(rom_instruction)
 );
 
+assign flush_wire = (alu_branch_pc_load_en || alu_branch_pc_load_en_ff) ? 32'h00000013 : rom_instruction;
+
 instruction_slicer instruction_slicer_0
 (
-    .instruction(rom_instruction),
+    .instruction(flush_wire),
     .read_addr_0(is_rf_rd_addr_0),
     .read_addr_1(is_rf_rd_addr_1),
     .write_addr(is_rf_wr_addr),
@@ -190,7 +197,7 @@ reg_file reg_file_0
     .read_addr_0(is_rf_rd_addr_0),
     .read_addr_1(is_rf_rd_addr_1),
     .write_addr(is_rf_wr_addr_MEM_WB),
-    .input_data(mux_data_rf),
+    .inp_data(mux_data_rf),
     .read_data_0(rf_rd_0),
     .read_data_1(rf_rd_1)
 );
@@ -244,7 +251,7 @@ mem mem_0
 
 decoder decoder_0
 (
-    .command(rom_instruction),
+    .command(flush_wire),
     .write_enable_mem(decoder_mem_wr_en),
     .funct3(decoder_mem_funct3),
     .cond_jump(cond_jump),

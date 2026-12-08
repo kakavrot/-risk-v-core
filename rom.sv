@@ -15,7 +15,7 @@ end
 assign command = rom_0[need_addr];
 
 initial begin
-    for (int i = 0; i < 128; i++) rom_0[i] = 32'h00000013;
+    for (int i = 0; i < 2048; i++) rom_0[i] = 32'h00000013;
     $readmemh("program.mem", rom_0);
 end
 
