@@ -5,132 +5,270 @@ module top
     output  logic [31:0] led_0   
 );
 
-logic [31:0] counter_command;
-logic [31:0] counter_plus_4;
-logic [31:0] counter_from_alu;
-logic load_flag_o;
-logic [31:0] command;
-logic [4:0] read_addr_0;
-logic [4:0] read_addr_1;
-logic [4:0] write_addr;
-logic [31:0] imm;
-logic [2:0] funct3_S; 
-logic [31:0] read_data_0;
-logic [31:0] read_data_1;
-logic write_enable_mem;
-logic [2:0] funct3_D;
+logic alu_branch_pc_load_en;
+logic [31:0] pc_plus_4_mux_rf;
+logic [31:0] pc_rom_addr;
+logic [31:0] rom_instruction;
+logic [4:0] is_rf_rd_addr_0;
+logic [4:0] is_rf_rd_addr_1;
+logic [4:0] is_rf_wr_addr;
+logic [31:0] is_mux_imm;
+logic [2:0] is_alu_branch_funct3;
+logic decoder_rf_wr_en;
+logic [31:0] mux_data_rf;
+logic [31:0] rf_rd_0;
+logic [31:0] rf_rd_1;
+logic [31:0] mux_A_ALU_A;
+logic [31:0] mux_B_ALU_B;
+logic [3:0] decoder_ALU_op;
+logic [31:0] ALU_data;
+logic decoder_mux_A_select;
+logic decoder_mux_B_select;
+logic [2:0] decoder_mem_funct3;
+logic decoder_mem_wr_en;
+logic [31:0] mem_rd;
 logic cond_jump;
 logic ucond_jump;
-logic  mux_a;
-logic  mux_b;
-logic [1:0] data_mux;
-logic write_enable_reg;
-logic [3:0] opcode_from_decoder_for_ALU;
-logic [31:0] write_data;
-logic [31:0] read_data_mem;
-logic [31:0] mux_data_out;
-logic [31:0] alu_result;
-logic [31:0] mux_a_out;
-logic [31:0] mux_b_out;
-logic [31:0] A_operand;
-logic [31:0] B_operand;
-logic [3:0] opcode_from_decoder;
-logic [31:0] ALU_result;
-logic load_flag_ALU;
+logic [1:0] decoder_data_mux;
+logic ALU_BRANCH_load_flag;
+
+logic [2:0] is_alu_branch_funct3_ID_EX;
+
+logic [31:0] is_mux_imm_ID_EX;
+logic [31:0] is_mux_imm_EX_MEM;
+logic [31:0] is_mux_imm_MEM_WB;
+
+logic [4:0] is_rf_wr_addr_ID_EX;
+logic [4:0] is_rf_wr_addr_EX_MEM;
+logic [4:0] is_rf_wr_addr_MEM_WB;
+
+logic [31:0] mux_A_ALU_A_ID_EX;
+logic [31:0] mux_B_ALU_B_ID_EX;
+
+logic [31:0] ALU_data_EX_MEM;
+logic [31:0] ALU_data_MEM_WB;
+
+logic [31:0] rf_rd_0_ID_EX;
+logic [31:0] rf_rd_1_ID_EX;
+logic [31:0] rf_rd_1_EX_MEM;
+
+logic decoder_mem_wr_en_ID_EX;
+logic decoder_mem_wr_en_EX_MEM;
+
+logic [2:0] decoder_mem_funct3_ID_EX;
+logic [2:0] decoder_mem_funct3_EX_MEM;
+
+logic [3:0] decoder_ALU_op_ID_EX;
+
+logic cond_jump_ID_EX;
+logic ucond_jump_ID_EX;
+
+logic [1:0] decoder_data_mux_ID_EX;
+logic [1:0] decoder_data_mux_EX_MEM;
+logic [1:0] decoder_data_mux_MEM_WB;
+
+logic decoder_rf_wr_en_ID_EX;
+logic decoder_rf_wr_en_EX_MEM;
+logic decoder_rf_wr_en_MEM_WB;
+
+logic [31:0] pc_rom_addr_IF_ID;
+
+logic [31:0] pc_plus_4_mux_rf_IF_ID;
+logic [31:0] pc_plus_4_mux_rf_ID_EX;
+logic [31:0] pc_plus_4_mux_rf_EX_MEM;
+logic [31:0] pc_plus_4_mux_rf_MEM_WB;
+
+
+
+
+
+always_ff @(posedge clk or negedge rst_n)
+begin
+    if(!rst_n)
+    begin
+        decoder_mem_wr_en_ID_EX <= 1'b0;
+        decoder_mem_wr_en_EX_MEM <= 1'b0;
+        cond_jump_ID_EX <= 1'b0;
+        ucond_jump_ID_EX <= 1'b0;
+        decoder_rf_wr_en_ID_EX <= 1'b0;
+        decoder_rf_wr_en_EX_MEM <= 1'b0;
+        decoder_rf_wr_en_MEM_WB <= 1'b0;
+    end else begin
+
+    is_alu_branch_funct3_ID_EX <= is_alu_branch_funct3;
+
+    is_mux_imm_ID_EX <= is_mux_imm;
+    is_mux_imm_EX_MEM <= is_mux_imm_ID_EX;
+    is_mux_imm_MEM_WB <= is_mux_imm_EX_MEM;
+
+    is_rf_wr_addr_ID_EX <= is_rf_wr_addr;
+    is_rf_wr_addr_EX_MEM <= is_rf_wr_addr_ID_EX;
+    is_rf_wr_addr_MEM_WB <= is_rf_wr_addr_EX_MEM;
+
+    mux_A_ALU_A_ID_EX <= mux_A_ALU_A;
+    mux_B_ALU_B_ID_EX <= mux_B_ALU_B;
+
+    ALU_data_EX_MEM <= ALU_data;
+    ALU_data_MEM_WB <= ALU_data_EX_MEM;
+
+    rf_rd_0_ID_EX <= rf_rd_0;
+    rf_rd_1_ID_EX <= rf_rd_1;
+    rf_rd_1_EX_MEM <= rf_rd_1_ID_EX;
+
+    decoder_mem_wr_en_ID_EX <= decoder_mem_wr_en;
+    decoder_mem_wr_en_EX_MEM <= decoder_mem_wr_en_ID_EX;
+
+    decoder_mem_funct3_ID_EX <= decoder_mem_funct3;
+    decoder_mem_funct3_EX_MEM <= decoder_mem_funct3_ID_EX;
+
+    decoder_ALU_op_ID_EX <=  decoder_ALU_op;
+
+    cond_jump_ID_EX <= cond_jump;
+    ucond_jump_ID_EX <= ucond_jump;
+
+    decoder_data_mux_ID_EX <= decoder_data_mux;
+    decoder_data_mux_EX_MEM <= decoder_data_mux_ID_EX;
+    decoder_data_mux_MEM_WB <= decoder_data_mux_EX_MEM;
+
+    decoder_rf_wr_en_ID_EX <= decoder_rf_wr_en;
+    decoder_rf_wr_en_EX_MEM <= decoder_rf_wr_en_ID_EX;
+    decoder_rf_wr_en_MEM_WB <= decoder_rf_wr_en_EX_MEM;
+
+    pc_rom_addr_IF_ID <= pc_rom_addr;
+
+    pc_plus_4_mux_rf_IF_ID <= pc_plus_4_mux_rf;
+    pc_plus_4_mux_rf_ID_EX <= pc_plus_4_mux_rf_IF_ID;
+    pc_plus_4_mux_rf_EX_MEM <= pc_plus_4_mux_rf_ID_EX;
+    pc_plus_4_mux_rf_MEM_WB <= pc_plus_4_mux_rf_EX_MEM;
+
+    end
+end
+
+
+
+
+
+
+
+
+
+
+
 
 program_counter program_counter_0
 (
-    .clk (clk),
-    .rst_n (rst_n),
-    .counter_from_alu (ALU_result),
-    .load_flag (load_flag_o),
-    .counter_plus_4 (counter_plus_4),
-    .counter_command (counter_command)
+    .clk(clk),
+    .rst_n(rst_n),
+    .load_flag(alu_branch_pc_load_en),
+    .counter_from_alu(ALU_data),
+    .counter_plus_4(pc_plus_4_mux_rf),
+    .counter_command(pc_rom_addr)
 );
 
 rom rom_0
 (
-    .addr_command (counter_command),
-    .command (command)
+    .clk(clk),
+    .addr_command(pc_rom_addr),
+    .command(rom_instruction)
 );
 
 instruction_slicer instruction_slicer_0
 (
-    .instruction (command),
-    .read_addr_0 (read_addr_0),
-    .read_addr_1 (read_addr_1),
-    .write_addr (write_addr),
-    .imm (imm),
-    .funct3 (funct3_S)
+    .instruction(rom_instruction),
+    .read_addr_0(is_rf_rd_addr_0),
+    .read_addr_1(is_rf_rd_addr_1),
+    .write_addr(is_rf_wr_addr),
+    .imm(is_mux_imm),
+    .funct3(is_alu_branch_funct3)
 );
 
 reg_file reg_file_0
 (
-    .clk (clk),
-    .rst_n (rst_n),
-    .write_enable (write_enable_reg),
-    .read_addr_0 (read_addr_0),
-    .read_addr_1 (read_addr_1),
-    .write_addr (write_addr),
-    .inp_data (mux_data_out),
-    .read_data_0 (read_data_0),
-    .read_data_1 (read_data_1)
+    .clk(clk),
+    .rst_n(rst_n),
+    .write_enable(decoder_rf_wr_en_MEM_WB),
+    .read_addr_0(is_rf_rd_addr_0),
+    .read_addr_1(is_rf_rd_addr_1),
+    .write_addr(is_rf_wr_addr_MEM_WB),
+    .input_data(mux_data_rf),
+    .read_data_0(rf_rd_0),
+    .read_data_1(rf_rd_1)
 );
 
-decoder decoder_0
+always_comb
+begin
+    case(decoder_mux_A_select)
+    1'b0 : mux_A_ALU_A = rf_rd_0;
+    1'b1 : mux_A_ALU_A = pc_rom_addr_IF_ID;
+    default begin
+        mux_A_ALU_A = 'x;
+    end
+    endcase
+
+    case(decoder_mux_B_select)
+    1'b0 : mux_B_ALU_B = rf_rd_1;
+    1'b1 : mux_B_ALU_B = is_mux_imm;
+    default begin
+        mux_B_ALU_B = 'x;
+    end
+    endcase
+
+    case(decoder_data_mux_MEM_WB)
+    2'b00 : mux_data_rf = ALU_data_MEM_WB;
+    2'b01 : mux_data_rf = mem_rd;
+    2'b10 : mux_data_rf = pc_plus_4_mux_rf_MEM_WB;
+    2'b11 : mux_data_rf = is_mux_imm_MEM_WB;
+    default begin
+        mux_data_rf = 'x;
+    end
+    endcase
+end
+
+ALU ALU_0
 (
-    .command (command),
-    .write_enable_mem (write_enable_mem),
-    .funct3 (funct3_D),
-    .cond_jump (cond_jump),
-    .ucond_jump (ucond_jump),
-    .mux_a (mux_a),
-    .mux_b (mux_b),
-    .data_mux (data_mux),
-    .write_enable_reg (write_enable_reg),
-    .opcode_from_decoder_for_ALU (opcode_from_decoder_for_ALU)
+    .A_operand(mux_A_ALU_A_ID_EX),
+    .B_operand(mux_B_ALU_B_ID_EX),
+    .opcode_from_decoder(decoder_ALU_op_ID_EX),
+    .ALU_result(ALU_data)
 );
 
 mem mem_0
 (
-    .clk (clk),
-    .funct3 (funct3_D),
-    .write_enable (write_enable_mem),
-    .read_data (read_data_mem),
-    .write_data (read_data_1),
-    .addr (ALU_result)
+    .clk(clk),
+    .addr(ALU_data_EX_MEM),
+    .write_data(rf_rd_1_EX_MEM),
+    .funct3(decoder_mem_funct3_EX_MEM),
+    .write_enable(decoder_mem_wr_en_EX_MEM),
+    .read_data(mem_rd)
 );
 
-assign led_0 = ^read_data_mem;
-
-
-assign mux_data_out = (data_mux == 2'b00) ? ALU_result :
-                      (data_mux == 2'b01) ? read_data_mem :
-                      (data_mux == 2'b10) ? counter_plus_4 :
-                      (data_mux == 2'b11) ? imm : 32'd0;
-
-assign mux_a_out = (!mux_a) ? read_data_0 :
-                   (mux_a) ? counter_command : 32'd0;
-
-assign mux_b_out = (!mux_b) ? read_data_1 :
-                   (mux_b) ? imm : 32'd0;
-
-ALU ALU_0
+decoder decoder_0
 (
-    .A_operand (mux_a_out),
-    .B_operand (mux_b_out),
-    .opcode_from_decoder (opcode_from_decoder_for_ALU),
-    .ALU_result (ALU_result)
+    .command(rom_instruction),
+    .write_enable_mem(decoder_mem_wr_en),
+    .funct3(decoder_mem_funct3),
+    .cond_jump(cond_jump),
+    .ucond_jump(ucond_jump),
+    .mux_a(decoder_mux_A_select),
+    .mux_b(decoder_mux_B_select),
+    .data_mux(decoder_data_mux),
+    .write_enable_reg(decoder_rf_wr_en),
+    .opcode_from_decoder_for_ALU(decoder_ALU_op)
 );
 
 ALU_BRANCH ALU_BRANCH_0
 (
-    .A_operand (read_data_0),
-    .B_operand (read_data_1),
-    .funct3 (funct3_S),
-    .load_flag (load_flag_ALU)
+    .A_operand(rf_rd_0_ID_EX),
+    .B_operand(rf_rd_1_ID_EX),
+    .funct3(is_alu_branch_funct3_ID_EX),
+    .load_flag(ALU_BRANCH_load_flag)
 );
+assign alu_branch_pc_load_en = ucond_jump_ID_EX || (cond_jump_ID_EX && ALU_BRANCH_load_flag );
+assign led_0 = mem_rd ^ ALU_data;
 
-assign load_flag_o = (load_flag_ALU & cond_jump) | ucond_jump;
+
+
+
+
 
 endmodule
