@@ -19,16 +19,19 @@ riscv_pkg:: MEM_WB_t mem_wb_next;
 
 logic [31:0] rom_instruction;
 logic [31:0] rom_instruction_raw;
-logic [4:0] IS_is_reg_rd_0;
-logic [4:0] IS_is_reg_rd_1;
 logic [31:0] mem_data;
 logic ALU_BRANCH_flag;
 logic [31:0] data_mux_result;
-logic D_decoder_mux_A;
-logic D_decoder_mux_B;
 logic counter_load_flag;
 logic counter_load_flag_reg;
-
+logic [1:0] FAA_OP_F;
+logic [1:0] FAB_OP_F;
+logic [1:0] FABA_OP_F;
+logic [1:0] FABB_OP_F;
+logic [31:0] F_ALU_A_operand;
+logic [31:0] F_ALU_B_operand;
+logic [31:0] F_ALU_BRANCH_A_operand;
+logic [31:0] F_ALU_BRANCH_B_operand;
 
 always_ff @(posedge clk or negedge rst_n)
 begin
@@ -70,8 +73,8 @@ instruction_slicer instruction_slicer_0
 (
     .instruction(rom_instruction),
     .write_addr(id_ex_next.IS_is_reg_wr_addr),
-    .read_addr_0(IS_is_reg_rd_0),
-    .read_addr_1(IS_is_reg_rd_1),
+    .read_addr_0(id_ex_next.IS_is_reg_rd_0),
+    .read_addr_1(id_ex_next.IS_is_reg_rd_1),
     .funct3(id_ex_next.IS_is_ALU_BRANCH_funct3),
     .imm(id_ex_next.IS_is_data_mux_imm)
 );
@@ -80,8 +83,8 @@ reg_file reg_file_0
 (
     .clk(clk),
     .rst_n(rst_n),
-    .read_addr_0(IS_is_reg_rd_0),
-    .read_addr_1(IS_is_reg_rd_1),
+    .read_addr_0(id_ex_next.IS_is_reg_rd_0),
+    .read_addr_1(id_ex_next.IS_is_reg_rd_1),
     .write_addr(mem_wb_reg.IS_is_reg_wr_addr),
     .inp_data(data_mux_result),
     .write_enable(mem_wb_reg.D_decoder_reg_we),
@@ -91,8 +94,8 @@ reg_file reg_file_0
 
 ALU ALU_0
 (
-    .A_operand(id_ex_reg.MUX_ALU_A),
-    .B_operand(id_ex_reg.MUX_ALU_B),
+    .A_operand(F_ALU_A_operand),
+    .B_operand(F_ALU_B_operand),
     .opcode_from_decoder(id_ex_reg.D_decoder_ALU_OP),
     .ALU_result(ex_mem_next.ALU_ALU_data)
 );
@@ -118,20 +121,38 @@ decoder decoder_0
     .opcode_from_decoder_for_ALU(id_ex_next.D_decoder_ALU_OP),
     .data_mux(id_ex_next.D_decoder_data_mux_OP),
     .write_enable_reg(id_ex_next.D_decoder_reg_we),
-    .mux_a(D_decoder_mux_A),
-    .mux_b(D_decoder_mux_B)
+    .mux_a(id_ex_next.D_decoder_mux_A),
+    .mux_b(id_ex_next.D_decoder_mux_B)
 );
 
 ALU_BRANCH ALU_BRANCH_0
 (
-    .A_operand(id_ex_reg.REG_reg_ALU_BRANCH_rd0),
-    .B_operand(id_ex_reg.REG_reg_rd1),
+    .A_operand(F_ALU_BRANCH_A_operand),
+    .B_operand(F_ALU_BRANCH_B_operand),
     .funct3(id_ex_reg.IS_is_ALU_BRANCH_funct3),
     .load_flag(ALU_BRANCH_flag)
 );
 
-    assign id_ex_next.MUX_ALU_A = D_decoder_mux_A ? if_id_reg.counter : id_ex_next.REG_reg_ALU_BRANCH_rd0;
-    assign id_ex_next.MUX_ALU_B = D_decoder_mux_B ? id_ex_next.IS_is_data_mux_imm : id_ex_next.REG_reg_rd1; 
+forwarding_unit forwarding_unit_0
+(
+    .id_ex_reg_IS_is_reg_rd_0(id_ex_reg.IS_is_reg_rd_0),
+    .id_ex_reg_IS_is_reg_rd_1(id_ex_reg.IS_is_reg_rd_1),
+    .id_ex_reg_D_decoder_mux_A(id_ex_reg.D_decoder_mux_A),
+    .id_ex_reg_D_decoder_mux_B(id_ex_reg.D_decoder_mux_B),
+    .ex_mem_reg_IS_is_reg_wr_addr(ex_mem_reg.IS_is_reg_wr_addr),
+    .mem_wb_reg_IS_is_reg_wr_addr(mem_wb_reg.IS_is_reg_wr_addr),
+    .mem_wb_reg_D_decoder_reg_we(mem_wb_reg.D_decoder_reg_we),
+    .ex_mem_reg_D_decoder_reg_we(ex_mem_reg.D_decoder_reg_we),
+    .ex_mem_reg_D_decoder_data_mux_OP(ex_mem_reg.D_decoder_data_mux_OP),
+    .FAA_OP(FAA_OP_F),
+    .FAB_OP(FAB_OP_F),
+    .FABA_OP(FABA_OP_F),
+    .FABB_OP(FABB_OP_F)
+
+);
+
+    assign id_ex_next.MUX_ALU_A = id_ex_next.D_decoder_mux_A ? if_id_reg.counter : id_ex_next.REG_reg_ALU_BRANCH_rd0;
+    assign id_ex_next.MUX_ALU_B = id_ex_next.D_decoder_mux_B ? id_ex_next.IS_is_data_mux_imm : id_ex_next.REG_reg_rd1; 
     assign counter_load_flag = (id_ex_reg.D_decoder_cond_jump && ALU_BRANCH_flag) || id_ex_reg.D_decoder_ucond_jump;
     assign ex_mem_next.D_decoder_mem_funct3 = id_ex_reg.D_decoder_mem_funct3;
     assign ex_mem_next.D_decoder_mem_we = id_ex_reg.D_decoder_mem_we;
@@ -141,7 +162,7 @@ ALU_BRANCH ALU_BRANCH_0
     assign mem_wb_next.D_decoder_reg_we = ex_mem_reg.D_decoder_reg_we;
     assign ex_mem_next.IS_is_reg_wr_addr = id_ex_reg.IS_is_reg_wr_addr;
     assign mem_wb_next.IS_is_reg_wr_addr = ex_mem_reg.IS_is_reg_wr_addr;
-    assign ex_mem_next.REG_reg_rd1 = id_ex_reg.REG_reg_rd1;
+    assign ex_mem_next.REG_reg_rd1 = F_ALU_BRANCH_B_operand;
     assign mem_wb_next.ALU_ALU_data = ex_mem_reg.ALU_ALU_data;
     assign id_ex_next.counter_plus_4 = if_id_reg.counter_plus_4;
     assign ex_mem_next.counter_plus_4 = id_ex_reg.counter_plus_4;
@@ -167,7 +188,37 @@ ALU_BRANCH ALU_BRANCH_0
             rom_instruction = rom_instruction_raw;
         end
 
+        case(FAA_OP_F)
+        2'b00 : F_ALU_A_operand = id_ex_reg.MUX_ALU_A;
+        2'b01 : F_ALU_A_operand = ex_mem_reg.ALU_ALU_data;
+        2'b10 : F_ALU_A_operand = data_mux_result;
+        2'b11 : F_ALU_A_operand = ex_mem_reg.IS_is_data_mux_imm;
+        default :  F_ALU_A_operand = 'x;
+        endcase
 
+        case(FAB_OP_F)
+        2'b00 : F_ALU_B_operand = id_ex_reg.MUX_ALU_B;
+        2'b01 : F_ALU_B_operand = ex_mem_reg.ALU_ALU_data;
+        2'b10 : F_ALU_B_operand = data_mux_result;
+        2'b11 : F_ALU_B_operand = ex_mem_reg.IS_is_data_mux_imm;
+        default : F_ALU_B_operand = 'x;
+        endcase
+
+        case(FABA_OP_F)
+        2'b00 : F_ALU_BRANCH_A_operand = id_ex_reg.REG_reg_ALU_BRANCH_rd0;
+        2'b01 : F_ALU_BRANCH_A_operand = ex_mem_reg.ALU_ALU_data;
+        2'b10 : F_ALU_BRANCH_A_operand = data_mux_result;
+        2'b11 : F_ALU_BRANCH_A_operand = ex_mem_reg.IS_is_data_mux_imm;
+        default : F_ALU_BRANCH_A_operand = 'x;
+        endcase
+
+        case(FABB_OP_F)
+        2'b00 : F_ALU_BRANCH_B_operand = id_ex_reg.REG_reg_rd1;
+        2'b01 : F_ALU_BRANCH_B_operand = ex_mem_reg.ALU_ALU_data;
+        2'b10 : F_ALU_BRANCH_B_operand = data_mux_result;
+        2'b11 : F_ALU_BRANCH_B_operand = ex_mem_reg.IS_is_data_mux_imm;
+        default : F_ALU_BRANCH_B_operand = 'x;
+        endcase
     end 
 
 

@@ -23,6 +23,8 @@ package riscv_pkg;
         logic [31:0] REG_reg_rd1;
         logic [31:0] MUX_ALU_A;
         logic [31:0] MUX_ALU_B;
+	    logic [4:0] IS_is_reg_rd_0;
+	    logic [4:0] IS_is_reg_rd_1;
     } ID_EX_t;
 
     typedef struct packed {
