@@ -32,6 +32,7 @@ logic [31:0] F_ALU_A_operand;
 logic [31:0] F_ALU_B_operand;
 logic [31:0] F_ALU_BRANCH_A_operand;
 logic [31:0] F_ALU_BRANCH_B_operand;
+logic stall;
 
 always_ff @(posedge clk or negedge rst_n)
 begin
@@ -59,6 +60,7 @@ program_counter program_counter_0
     .load_flag(counter_load_flag),
     .counter_from_alu(ex_mem_next.ALU_ALU_data),
     .counter_plus_4(if_id_next.counter_plus_4),
+    .stall(stall),
     .counter_command(if_id_next.counter)
 );
 
@@ -66,7 +68,8 @@ program_counter program_counter_0
 (
     .clk(clk),
     .addr_command(if_id_next.counter),
-    .command(rom_instruction_raw)
+    .command(rom_instruction_raw),
+    .stall(stall)
 );
 
 instruction_slicer instruction_slicer_0
@@ -151,6 +154,15 @@ forwarding_unit forwarding_unit_0
 
 );
 
+hazard_detection_unit hazard_detection_unit_0
+(
+    .rom_instruction_raw(rom_instruction_raw),
+    .hazard_flush(counter_load_flag || counter_load_flag_reg),
+    .clk(clk),
+    .rst_n(rst_n),
+    .stall(stall)
+);
+
     assign id_ex_next.MUX_ALU_A = id_ex_next.D_decoder_mux_A ? if_id_reg.counter : id_ex_next.REG_reg_ALU_BRANCH_rd0;
     assign id_ex_next.MUX_ALU_B = id_ex_next.D_decoder_mux_B ? id_ex_next.IS_is_data_mux_imm : id_ex_next.REG_reg_rd1; 
     assign counter_load_flag = (id_ex_reg.D_decoder_cond_jump && ALU_BRANCH_flag) || id_ex_reg.D_decoder_ucond_jump;
@@ -181,7 +193,7 @@ forwarding_unit forwarding_unit_0
         default : data_mux_result = 'x;
         endcase
 
-        if(counter_load_flag || counter_load_flag_reg)
+        if(counter_load_flag || counter_load_flag_reg || stall)
         begin
             rom_instruction = 32'h0000_0013;
         end else begin

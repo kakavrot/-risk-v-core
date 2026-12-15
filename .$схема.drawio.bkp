@@ -1,20 +1,9 @@
 <mxfile host="Electron">
   <diagram name="Страница-1" id="k43wYXMFzRAATaWefADF">
-    <mxGraphModel dx="12030" dy="8261" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="22663" dy="12694" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="zhFvBxgYSacUoClA5tCX-2400" parent="0" style="locked=0;" value="pipline" />
-        <mxCell id="zhFvBxgYSacUoClA5tCX-2416" edge="1" parent="zhFvBxgYSacUoClA5tCX-2400" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;strokeColor=#B09500;strokeWidth=13;align=center;verticalAlign=bottom;fontFamily=Helvetica;fontSize=15;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=classic;fillColor=#e3c800;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="zhFvBxgYSacUoClA5tCX-2428">
-          <mxGeometry relative="1" x="-0.2441" as="geometry">
-            <Array as="points">
-              <mxPoint x="5500" y="-1544" />
-              <mxPoint x="5500" y="1510" />
-              <mxPoint x="4010" y="1510" />
-            </Array>
-            <mxPoint x="3080" y="-1544" as="sourcePoint" />
-            <mxPoint x="4040" y="1850" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
         <mxCell id="zhFvBxgYSacUoClA5tCX-2545" edge="1" parent="zhFvBxgYSacUoClA5tCX-2400" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B09500;strokeWidth=40;align=center;verticalAlign=bottom;fontFamily=Helvetica;fontSize=15;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=classic;fillColor=#e3c800;">
           <mxGeometry relative="1" x="-0.6408" as="geometry">
             <Array as="points">
