@@ -49,6 +49,8 @@ begin
         id_ex_reg <= id_ex_next;
         ex_mem_reg <= ex_mem_next;
         mem_wb_reg <= mem_wb_next;
+        if(stall) 
+        begin if_id_reg.counter <= if_id_reg.counter; end
     end
 end
 
@@ -164,7 +166,11 @@ hazard_detection_unit hazard_detection_unit_0
 );
 
     assign id_ex_next.MUX_ALU_A = id_ex_next.D_decoder_mux_A ? if_id_reg.counter : id_ex_next.REG_reg_ALU_BRANCH_rd0;
-    assign id_ex_next.MUX_ALU_B = id_ex_next.D_decoder_mux_B ? id_ex_next.IS_is_data_mux_imm : id_ex_next.REG_reg_rd1; 
+    assign id_ex_next.MUX_ALU_B = id_ex_next.D_decoder_mux_B ? id_ex_next.IS_is_data_mux_imm : id_ex_next.REG_reg_rd1;
+
+
+
+
     assign counter_load_flag = (id_ex_reg.D_decoder_cond_jump && ALU_BRANCH_flag) || id_ex_reg.D_decoder_ucond_jump;
     assign ex_mem_next.D_decoder_mem_funct3 = id_ex_reg.D_decoder_mem_funct3;
     assign ex_mem_next.D_decoder_mem_we = id_ex_reg.D_decoder_mem_we;
