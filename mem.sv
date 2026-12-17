@@ -14,55 +14,89 @@ localparam logic [2:0] W = 3'b010;
 localparam logic [2:0] LBU = 3'b100;
 localparam logic [2:0] LHU = 3'b101;
 
-logic [7:0] mem [0:127];
-logic [31:0] world;
-logic [6:0] local_addr;
+logic [31:0] mem [0:2047];
+logic [10:0] local_addr;
+logic [1:0] byte_pointer;
+logic [3:0] we_w;
+logic [31:0] shift_data_w;
+logic [31:0] shift_data_r;
+logic [31:0] intermediate_read_data;
+logic [2:0] funct3_m;
+logic [1:0] byte_pointer_m;
 
-assign local_addr = addr[6:0];
-assign world = {mem[local_addr + 3], mem[local_addr + 2], mem[local_addr + 1], mem[local_addr]};
+assign local_addr = addr[12:2];
+assign byte_pointer = addr[1:0];
+
+always_comb 
+begin
+        we_w = 4'd0;
+        shift_data_w = 32'd0;
+        unique0 case(funct3)
+        B : begin
+            we_w = 4'b0001 << byte_pointer;
+            shift_data_w = write_data << {byte_pointer, 3'd0};
+        end
+        H : begin
+            we_w = 4'b0011 << byte_pointer;
+            shift_data_w = write_data << {byte_pointer, 3'd0};
+        end
+        W : begin
+            we_w = 4'b1111;
+            shift_data_w = write_data;
+        end
+
+        default : ;
+        
+        endcase
+end
 
 always_ff @(posedge clk)
 begin
     if(write_enable)
     begin
-        case (funct3)
-            B : mem[local_addr] <= write_data[7:0];
-
-            H : begin
-                mem[local_addr] <= write_data[7:0];
-                mem[local_addr + 1] <= write_data[15:8];
-            end
-
-            W : begin
-                 mem[local_addr] <= write_data[7:0];
-                 mem[local_addr + 1] <= write_data[15:8];
-                 mem[local_addr + 2] <= write_data[23:16];
-                 mem[local_addr + 3] <= write_data[31:24];
-            end
-            default : ;
-        endcase
-
-    end 
+        if(we_w[0] == 1'b1) begin mem[local_addr][7:0] <= shift_data_w[7:0]; end
+        if(we_w[1] == 1'b1) begin mem[local_addr][15:8] <= shift_data_w[15:8]; end
+        if(we_w[2] == 1'b1) begin mem[local_addr][23:16] <= shift_data_w[23:16]; end
+        if(we_w[3] == 1'b1) begin mem[local_addr][31:24] <= shift_data_w[31:24]; end
+    end
 end
 
-always_comb 
+always_comb
 begin
+    shift_data_r = intermediate_read_data >> {byte_pointer_m, 3'd0};
+    read_data = 32'd0;
 
-    case(funct3)
+        unique0 case(funct3_m)
+        B : begin
+            read_data = {{24{shift_data_r[7]}}, shift_data_r[7:0]};
+        end
+        H : begin
+            read_data = {{16{shift_data_r[15]}}, shift_data_r[15:0]};
+        end
+        W : begin
+            read_data = shift_data_r;
+        end
 
-        B : read_data = {{24{world[7]}} ,world[7:0]};
+        LBU : read_data = {24'd0, shift_data_r[7:0]};
 
-        H : read_data = {{16{world[15]}} ,world[15:0]};
+        LHU : read_data = {16'd0, shift_data_r[15:0]};
 
-        W : read_data = world;
-
-        LBU : read_data = {24'b0 ,world[7:0]};
-
-        LHU : read_data = {16'b0 , world[15:0]};
-
-        default : read_data = 32'b0;
-    endcase
+        default : ;
+        endcase
 end
+
+
+
+
+always_ff @(posedge clk)
+begin
+    intermediate_read_data <= mem[local_addr];
+    funct3_m <= funct3;
+    byte_pointer_m <= byte_pointer;
+end
+
+
+
 
 
 endmodule
