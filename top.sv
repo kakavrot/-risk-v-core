@@ -17,7 +17,6 @@ riscv_pkg:: EX_MEM_t ex_mem_next;
 riscv_pkg:: MEM_WB_t mem_wb_reg;
 riscv_pkg:: MEM_WB_t mem_wb_next;
 
-logic [31:0] rom_instruction;
 logic [31:0] rom_instruction_raw;
 logic [31:0] mem_data;
 logic ALU_BRANCH_flag;
@@ -51,6 +50,13 @@ begin
         mem_wb_reg <= mem_wb_next;
         if(stall) 
         begin if_id_reg.counter <= if_id_reg.counter; end
+        if(counter_load_flag || counter_load_flag_reg || stall)
+        begin
+            id_ex_reg.D_decoder_mem_we <= 1'b0;
+            id_ex_reg.D_decoder_reg_we <= 1'b0;
+            id_ex_reg.D_decoder_cond_jump <= 1'b0;
+            id_ex_reg.D_decoder_ucond_jump <= 1'b0;
+        end
     end
 end
 
@@ -76,7 +82,7 @@ program_counter program_counter_0
 
 instruction_slicer instruction_slicer_0
 (
-    .instruction(rom_instruction),
+    .instruction(rom_instruction_raw),
     .write_addr(id_ex_next.IS_is_reg_wr_addr),
     .read_addr_0(id_ex_next.IS_is_reg_rd_0),
     .read_addr_1(id_ex_next.IS_is_reg_rd_1),
@@ -118,7 +124,7 @@ mem mem_0
 
 decoder decoder_0
 (
-    .command(rom_instruction),
+    .command(rom_instruction_raw),
     .write_enable_mem(id_ex_next.D_decoder_mem_we),
     .funct3(id_ex_next.D_decoder_mem_funct3),
     .cond_jump(id_ex_next.D_decoder_cond_jump),
@@ -199,12 +205,7 @@ hazard_detection_unit hazard_detection_unit_0
         default : data_mux_result = 'x;
         endcase
 
-        if(counter_load_flag || counter_load_flag_reg || stall)
-        begin
-            rom_instruction = 32'h0000_0013;
-        end else begin
-            rom_instruction = rom_instruction_raw;
-        end
+
 
         case(FAA_OP_F)
         2'b00 : F_ALU_A_operand = id_ex_reg.MUX_ALU_A;
