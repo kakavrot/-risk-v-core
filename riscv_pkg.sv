@@ -3,7 +3,12 @@ package riscv_pkg;
     typedef struct packed {
         logic [31:0] counter;
         logic [31:0] counter_plus_4;
-    } IF_ID_t;
+    } IF0_ID_t;
+
+    typedef struct packed {
+        logic [31:0] counter;
+        logic [31:0] counter_plus_4;
+    } IF1_ID_t;
 
     typedef struct packed {
        logic [31:0] counter_plus_4;
@@ -34,6 +39,9 @@ package riscv_pkg;
         logic [31:0] IS_is_imm;
         logic [31:0] regs_rd_1;
         logic [31:0] ALU_result;
+        logic load_flag;
+        logic D_decoder_cond_jump;
+        logic D_decoder_ucond_jump;
     } EX_MEM_t;
 
     typedef struct packed {

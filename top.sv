@@ -9,8 +9,10 @@ import riscv_pkg::*;
     output logic [31:0] led_0
 );
 
-riscv_pkg:: IF_ID_t if_id_reg;
-riscv_pkg:: IF_ID_t if_id_next;
+riscv_pkg:: IF0_ID_t if0_id_reg;
+riscv_pkg:: IF0_ID_t if0_id_next;
+riscv_pkg:: IF1_ID_t if1_id_reg;
+riscv_pkg:: IF1_ID_t if1_id_next;
 riscv_pkg:: ID_EX_t id_ex_reg;
 riscv_pkg:: ID_EX_t id_ex_next;
 riscv_pkg:: EX_MEM_t ex_mem_reg;
@@ -33,12 +35,14 @@ always_ff @(posedge clk or negedge rst_n)
 begin
     if(!rst_n)
     begin
-        if_id_reg <= '0;
+        if0_id_reg <= '0;
+        if1_id_reg <= '0;
         id_ex_reg <= '0;
         ex_mem_reg <= '0;
         mem_wb_reg <= '0;
     end else begin
-        if_id_reg <= if_id_next;
+        if0_id_reg <= if0_id_next;
+        if1_id_reg <= if1_id_next;
         id_ex_reg <= id_ex_next;
         ex_mem_reg <= ex_mem_next;
         mem_wb_reg <= mem_wb_next;
@@ -50,15 +54,15 @@ program_counter program_counter_0
     .clk(clk),
     .rst_n(rst_n),
     .load_flag(load_flag),
-    .counter_from_alu(ex_mem_next.ALU_result),
-    .counter_plus_4(if_id_next.counter_plus_4),
-    .counter_command(if_id_next.counter)
+    .counter_from_alu(ex_mem_reg.ALU_result),
+    .counter_plus_4(if0_id_next.counter_plus_4),
+    .counter_command(if0_id_next.counter)
 );
 
 (* dont_touch = "yes" *) rom rom_0
 (
     .clk(clk),
-    .addr_command(if_id_next.counter),
+    .addr_command(if0_id_next.counter),
     .command(rom_instruction_raw)
 );
 
@@ -126,13 +130,15 @@ mem mem_0
 );
 
 
-assign load_flag = (load_flag_comparator && id_ex_reg.D_decoder_cond_jump) || id_ex_reg.D_decoder_ucond_jump;
+assign load_flag = (ex_mem_reg.load_flag && ex_mem_reg.D_decoder_cond_jump) || ex_mem_reg.D_decoder_ucond_jump;
 
-assign id_ex_next.counter_plus_4 = if_id_reg.counter_plus_4;
+assign if1_id_next.counter_plus_4 = if0_id_reg.counter_plus_4;
+assign id_ex_next.counter_plus_4 = if1_id_reg.counter_plus_4;
 assign ex_mem_next.counter_plus_4 = id_ex_reg.counter_plus_4; 
 assign mem_wb_next.counter_plus_4 = ex_mem_reg.counter_plus_4; 
 
-assign id_ex_next.counter = if_id_reg.counter;
+assign if1_id_next.counter = if0_id_reg.counter;
+assign id_ex_next.counter = if1_id_reg.counter;
 
 assign ex_mem_next.IS_is_imm = id_ex_reg.IS_is_imm;
 assign mem_wb_next.IS_is_imm = ex_mem_reg.IS_is_imm ; 
@@ -153,8 +159,15 @@ assign mem_wb_next.D_decoder_data_mux = ex_mem_reg.D_decoder_data_mux;
 assign ex_mem_next.D_decoder_we_reg = id_ex_reg.D_decoder_we_reg;
 assign mem_wb_next.D_decoder_we_reg = ex_mem_reg.D_decoder_we_reg;
 
+assign ex_mem_next.D_decoder_cond_jump = id_ex_reg.D_decoder_cond_jump;
+assign ex_mem_next.D_decoder_ucond_jump = id_ex_reg.D_decoder_ucond_jump;
+
+assign ex_mem_next.load_flag = load_flag_comparator;
+
 assign mux_a_result = id_ex_reg.D_decoder_mux_A ? id_ex_reg.counter : id_ex_reg.regs_rd_0;
 assign mux_b_result = id_ex_reg.D_decoder_mux_B ? id_ex_reg.IS_is_imm : id_ex_reg.regs_rd_1;
+
+
 
 assign led_0 = ex_mem_reg.ALU_result;
 
